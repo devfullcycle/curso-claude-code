@@ -64,8 +64,6 @@ npx tsc -p web
 - Prisma config lives in `api/prisma7.config.ts`. The schema has no datasource url; it comes from `DATABASE_URL`. Runtime uses the `@prisma/adapter-pg` driver adapter.
 - Unit tests are `*.spec.ts` beside the code; e2e tests are `test/*.e2e-spec.ts`.
 
-@api/AGENTS.md
-
 ## web
 
 - Default to **Server Components**. Add `"use client"` only when a component needs state, effects, event handlers or browser APIs, and push it as far down the tree (leaf components) as possible.
@@ -75,7 +73,6 @@ npx tsc -p web
 - Tailwind v4 is CSS-first (`app/globals.css`); there is no `tailwind.config`.
 - shadcn style `base-nova` uses Base UI (`@base-ui/react`), not Radix.
 
-@web/AGENTS.md
 
 ## Conventions
 
