@@ -8,6 +8,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 describe('Projects (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  let auth: string;
 
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({
@@ -17,6 +18,21 @@ describe('Projects (e2e)', () => {
     app = moduleFixture.createNestApplication();
     await app.init();
     prisma = app.get(PrismaService);
+
+    await prisma.user.deleteMany({ where: { email: 'projects@example.com' } });
+    await request(app.getHttpServer())
+      .post('/auth/register')
+      .send({
+        name: 'Tester',
+        email: 'projects@example.com',
+        password: 'password123',
+      })
+      .expect(201);
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'projects@example.com', password: 'password123' })
+      .expect(200);
+    auth = `Bearer ${login.body.accessToken}`;
   });
 
   beforeEach(async () => {
@@ -25,13 +41,21 @@ describe('Projects (e2e)', () => {
 
   afterAll(async () => {
     await prisma.project.deleteMany();
+    await prisma.user.deleteMany({ where: { email: 'projects@example.com' } });
     await app.close();
+  });
+
+  describe('authentication', () => {
+    it('rejects requests without a token', async () => {
+      await request(app.getHttpServer()).get('/projects').expect(401);
+    });
   });
 
   describe('POST /projects', () => {
     it('creates a project and persists it', async () => {
       const res = await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: '  Trilha  ', key: 'TRL', description: 'Learning paths' })
         .expect(201);
 
@@ -50,6 +74,7 @@ describe('Projects (e2e)', () => {
     it('defaults description to an empty string', async () => {
       const res = await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: 'Pagamentos', key: 'PAG' })
         .expect(201);
 
@@ -59,6 +84,7 @@ describe('Projects (e2e)', () => {
     it.each(['PA', 'ABCDE'])('accepts key %s', async (key) => {
       await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: 'Project', key })
         .expect(201);
     });
@@ -73,6 +99,7 @@ describe('Projects (e2e)', () => {
     ])('rejects a key that is %s', async (_, key) => {
       await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: 'Project', key })
         .expect(400);
 
@@ -86,6 +113,7 @@ describe('Projects (e2e)', () => {
     ])('rejects a name that is %s', async (_, body) => {
       await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ key: 'TRL', ...body })
         .expect(400);
     });
@@ -93,6 +121,7 @@ describe('Projects (e2e)', () => {
     it('rejects unknown fields such as archived', async () => {
       await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: 'Trilha', key: 'TRL', archived: true })
         .expect(400);
     });
@@ -100,11 +129,13 @@ describe('Projects (e2e)', () => {
     it('returns 409 when the key already exists', async () => {
       await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: 'Trilha', key: 'TRL' })
         .expect(201);
 
       const res = await request(app.getHttpServer())
         .post('/projects')
+        .set('Authorization', auth)
         .send({ name: 'Another', key: 'TRL' })
         .expect(409);
 
@@ -117,6 +148,7 @@ describe('Projects (e2e)', () => {
     it('returns an empty list when there are no projects', async () => {
       const res = await request(app.getHttpServer())
         .get('/projects')
+        .set('Authorization', auth)
         .expect(200);
 
       expect(res.body).toEqual([]);
@@ -133,6 +165,7 @@ describe('Projects (e2e)', () => {
 
       const res = await request(app.getHttpServer())
         .get('/projects')
+        .set('Authorization', auth)
         .expect(200);
 
       expect(res.body.map((p: { key: string }) => p.key)).toEqual([
