@@ -45,3 +45,4 @@ Env template: `api/.env.example` (`PORT`, `WEB_URL`, `DATABASE_URL`).
 ## Path-scoped rules
 
 More detailed api conventions live in `.claude/rules/` at the repo root and load only when matching files are touched: `api-testing.md`, `api-prisma.md`, `api-controllers-dtos.md`, `api-nestjs-packages.md`. Edit those files, not this one, when changing those conventions.
+
