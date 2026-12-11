@@ -1,5 +1,6 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import type { JwtService } from '@nestjs/jwt';
+import type { Mock } from 'vitest';
 import type { User } from '../generated/prisma/client.js';
 import {
   UserEmailAlreadyExistsError,
@@ -8,81 +9,178 @@ import {
 import { AuthService } from './auth.service.js';
 import { hashPassword, verifyPassword } from './password-hasher.js';
 
+const INVALID_CREDENTIALS = new UnauthorizedException(
+  'Invalid email or password',
+);
+
+const makeUser = (overrides: Partial<User> = {}): User => ({
+  id: 'u1',
+  name: 'Ana',
+  email: 'a@b.co',
+  passwordHash: 'salt:hash',
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  ...overrides,
+});
+
 describe('password hasher', () => {
-  it('verifies the right password and rejects others', async () => {
-    const hash = await hashPassword('secret-pass');
-    expect(hash).not.toContain('secret-pass');
-    expect(await verifyPassword('secret-pass', hash)).toBe(true);
-    expect(await verifyPassword('wrong-pass', hash)).toBe(false);
+  describe('hashPassword', () => {
+    it('does not contain the plain password', async () => {
+      const password = 'secret-pass';
+
+      const hash = await hashPassword(password);
+
+      expect(hash).not.toContain(password);
+    });
+
+    it('uses a different salt each time', async () => {
+      const first = await hashPassword('same');
+
+      const second = await hashPassword('same');
+
+      expect(second).not.toBe(first);
+    });
   });
 
-  it('uses a different salt each time', async () => {
-    expect(await hashPassword('same')).not.toBe(await hashPassword('same'));
-  });
+  describe('verifyPassword', () => {
+    let hash: string;
 
-  it('rejects malformed stored values', async () => {
-    expect(await verifyPassword('x', 'garbage')).toBe(false);
+    beforeEach(async () => {
+      hash = await hashPassword('secret-pass');
+    });
+
+    it('accepts the right password', async () => {
+      const result = await verifyPassword('secret-pass', hash);
+
+      expect(result).toBe(true);
+    });
+
+    it('rejects a wrong password', async () => {
+      const result = await verifyPassword('wrong-pass', hash);
+
+      expect(result).toBe(false);
+    });
+
+    it('rejects a malformed stored value', async () => {
+      const result = await verifyPassword('secret-pass', 'garbage');
+
+      expect(result).toBe(false);
+    });
   });
 });
 
 describe('AuthService', () => {
-  const repo = {
-    create: vi.fn(),
-    findByEmail: vi.fn(),
-    findById: vi.fn(),
+  let repo: {
+    create: Mock<UserRepository['create']>;
+    findByEmail: Mock<UserRepository['findByEmail']>;
+    findById: Mock<UserRepository['findById']>;
   };
-  const jwt = { signAsync: vi.fn() };
+  let jwt: { signAsync: Mock<() => Promise<string>> };
   let service: AuthService;
 
   beforeEach(() => {
-    vi.resetAllMocks();
+    repo = { create: vi.fn(), findByEmail: vi.fn(), findById: vi.fn() };
+    jwt = { signAsync: vi.fn() };
     service = new AuthService(
       repo as unknown as UserRepository,
       jwt as unknown as JwtService,
     );
   });
 
-  it('stores a hash, never the plain password', async () => {
-    repo.create.mockImplementation((data: { passwordHash: string }) => data);
-    await service.register({
-      name: 'Ana',
-      email: 'a@b.co',
-      password: 'password1',
+  describe('register', () => {
+    const dto = { name: 'Ana', email: 'a@b.co', password: 'password1' };
+
+    it('stores a hash of the password, never the plain password', async () => {
+      repo.create.mockImplementation(async (data) => makeUser(data));
+
+      await service.register(dto);
+
+      const { passwordHash } = repo.create.mock.calls[0]![0];
+      expect(passwordHash).not.toBe(dto.password);
+      expect(await verifyPassword(dto.password, passwordHash)).toBe(true);
     });
-    const arg = repo.create.mock.calls[0]![0] as { passwordHash: string };
-    expect(arg.passwordHash).not.toBe('password1');
-    expect(await verifyPassword('password1', arg.passwordHash)).toBe(true);
+
+    it('returns the created user', async () => {
+      const user = makeUser();
+      repo.create.mockResolvedValue(user);
+
+      const result = await service.register(dto);
+
+      expect(result).toBe(user);
+    });
+
+    it('maps a duplicate email to 409', async () => {
+      repo.create.mockRejectedValue(new UserEmailAlreadyExistsError(dto.email));
+
+      const result = service.register(dto);
+
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('rethrows unexpected repository errors', async () => {
+      const error = new Error('connection lost');
+      repo.create.mockRejectedValue(error);
+
+      const result = service.register(dto);
+
+      await expect(result).rejects.toBe(error);
+    });
   });
 
-  it('maps duplicate email to 409', async () => {
-    repo.create.mockRejectedValue(new UserEmailAlreadyExistsError('a@b.co'));
-    await expect(
-      service.register({ name: 'Ana', email: 'a@b.co', password: 'password1' }),
-    ).rejects.toBeInstanceOf(ConflictException);
+  describe('login', () => {
+    const dto = { email: 'a@b.co', password: 'password1' };
+    let passwordHash: string;
+
+    beforeEach(async () => {
+      passwordHash = await hashPassword(dto.password);
+    });
+
+    it('returns a token signed with the user id for valid credentials', async () => {
+      repo.findByEmail.mockResolvedValue(makeUser({ id: 'u1', passwordHash }));
+      jwt.signAsync.mockResolvedValue('tok');
+
+      const result = await service.login(dto);
+
+      expect(result).toEqual({ accessToken: 'tok' });
+      expect(jwt.signAsync).toHaveBeenCalledWith({ sub: 'u1' });
+    });
+
+    // Both failures must be indistinguishable, so they assert the same error.
+    it('rejects a wrong password with the generic 401', async () => {
+      repo.findByEmail.mockResolvedValue(makeUser({ passwordHash }));
+
+      const result = service.login({ ...dto, password: 'nope' });
+
+      await expect(result).rejects.toThrow(INVALID_CREDENTIALS);
+      expect(jwt.signAsync).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown email with the generic 401', async () => {
+      repo.findByEmail.mockResolvedValue(null);
+
+      const result = service.login(dto);
+
+      await expect(result).rejects.toThrow(INVALID_CREDENTIALS);
+      expect(jwt.signAsync).not.toHaveBeenCalled();
+    });
   });
 
-  it('returns a token for valid credentials', async () => {
-    const passwordHash = await hashPassword('password1');
-    repo.findByEmail.mockResolvedValue({ id: 'u1', passwordHash } as User);
-    jwt.signAsync.mockResolvedValue('tok');
-    await expect(
-      service.login({ email: 'a@b.co', password: 'password1' }),
-    ).resolves.toEqual({ accessToken: 'tok' });
-    expect(jwt.signAsync).toHaveBeenCalledWith({ sub: 'u1' });
-  });
+  describe('getProfile', () => {
+    it('returns the user', async () => {
+      const user = makeUser();
+      repo.findById.mockResolvedValue(user);
 
-  it('gives the same 401 for wrong password and unknown email', async () => {
-    const passwordHash = await hashPassword('password1');
-    repo.findByEmail.mockResolvedValueOnce({ id: 'u1', passwordHash } as User);
-    const wrong = await service
-      .login({ email: 'a@b.co', password: 'nope' })
-      .catch((e: unknown) => e);
-    repo.findByEmail.mockResolvedValueOnce(null);
-    const unknown = await service
-      .login({ email: 'x@b.co', password: 'nope' })
-      .catch((e: unknown) => e);
-    expect(wrong).toBeInstanceOf(UnauthorizedException);
-    expect(unknown).toBeInstanceOf(UnauthorizedException);
-    expect((wrong as Error).message).toBe((unknown as Error).message);
+      const result = await service.getProfile(user.id);
+
+      expect(result).toBe(user);
+    });
+
+    it('rejects with 401 when the user no longer exists', async () => {
+      repo.findById.mockResolvedValue(null);
+
+      const result = service.getProfile('missing');
+
+      await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+    });
   });
 });
