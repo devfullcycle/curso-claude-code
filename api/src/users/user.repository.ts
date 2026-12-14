@@ -8,6 +8,8 @@ export class UserEmailAlreadyExistsError extends Error {
   }
 }
 
+export type UserSummary = Pick<User, 'id' | 'name'>;
+
 export interface CreateUserData {
   name: string;
   email: string;
@@ -38,5 +40,13 @@ export class UserRepository {
 
   findById(id: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  /** Public fields only: never loads email or password hash. */
+  findAllSummaries(): Promise<UserSummary[]> {
+    return this.prisma.user.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
   }
 }

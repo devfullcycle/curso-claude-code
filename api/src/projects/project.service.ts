@@ -1,5 +1,13 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import type { Project } from '../generated/prisma/client.js';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import type {
+  Label,
+  Project,
+  WorkflowState,
+} from '../generated/prisma/client.js';
 import type { CreateProjectDto } from './dto/create-project.dto.js';
 import {
   ProjectKeyAlreadyExistsError,
@@ -28,5 +36,24 @@ export class ProjectService {
   /** Archived projects are hidden from the main list (product brief, item 3). */
   findAll(): Promise<Project[]> {
     return this.projectRepository.findAllActive();
+  }
+
+  /** Throws 404 when no project has this key. */
+  async getByKey(key: string): Promise<Project> {
+    const project = await this.projectRepository.findByKey(key);
+    if (!project) {
+      throw new NotFoundException(`Project "${key}" not found`);
+    }
+    return project;
+  }
+
+  async findWorkflowStates(key: string): Promise<WorkflowState[]> {
+    const project = await this.getByKey(key);
+    return this.projectRepository.findWorkflowStates(project.id);
+  }
+
+  async findLabels(key: string): Promise<Label[]> {
+    const project = await this.getByKey(key);
+    return this.projectRepository.findLabels(project.id);
   }
 }

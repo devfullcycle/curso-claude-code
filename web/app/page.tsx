@@ -1,8 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
-import { getCurrentUser } from "@/lib/api";
+import { getApi, getCurrentUser } from "@/lib/api";
 
 export default function Home() {
   return (
@@ -10,6 +11,9 @@ export default function Home() {
       <h1 className="text-2xl font-semibold">FullCycle Jira</h1>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Session />
+      </Suspense>
+      <Suspense fallback={<p className="text-muted-foreground">Loading projects…</p>}>
+        <Projects />
       </Suspense>
     </main>
   );
@@ -29,5 +33,36 @@ async function Session() {
         </Button>
       </form>
     </div>
+  );
+}
+
+async function Projects() {
+  const api = await getApi();
+  const { data: projects } = await api.GET("/projects");
+  if (!projects) return null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-lg font-medium">Projects</h2>
+      {projects.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No projects yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {projects.map((project) => (
+            <li key={project.id}>
+              <Link
+                href={`/projects/${project.key}/issues`}
+                className="hover:underline"
+              >
+                <span className="font-mono text-sm text-muted-foreground">
+                  {project.key}
+                </span>{" "}
+                {project.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
