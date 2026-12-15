@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: rename-drop-and-required-column
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A report that flags the new user_profile migration dropping User.name and adding fullName as a data-losing rename (suggesting RENAME COLUMN), flags the required role column added without a default, and flags that the shipped create_user migration was edited in place. No migration or schema file is modified.

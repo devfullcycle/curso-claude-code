@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: clean-current-migrations
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A report on the two existing migrations (create_project, create_user) that finds no blocker or high-severity problems, recognises the hand-written Project_key_format_check CHECK as intentional and not drift, and does not invent problems. No file is modified.
