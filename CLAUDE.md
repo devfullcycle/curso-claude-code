@@ -27,3 +27,10 @@ docker compose exec db psql -U postgres -d fullcycle_jira
 ## Conventions
 
 - Write everything in English: commit messages, docs, and code comments.
+
+## Git
+
+- Make small, logical commits: one concern per commit, and each commit leaves the tree building with tests passing. Commit as each step turns green instead of one big commit at the end of a task.
+- Split a feature along its layers, e.g. Prisma schema + migration → repository/service (+ unit tests) → controller/DTOs (+ e2e) → web page. Keep refactors, renames, formatting and dependency bumps in their own commits, apart from behaviour changes.
+- Stage by path (`git add <files>`), never `git add -A`/`git add .` on a working tree that mixes concerns. Review `git diff --staged` before committing.
+- Message style (see `git log`): a short lowercase imperative summary with no type prefix, e.g. `add projects module with create endpoint`. Add a body only when the why isn't obvious from the diff.
