@@ -4,6 +4,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CommentModule } from './comments/comment.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectModule } from './projects/project.module.js';
 
@@ -13,6 +14,7 @@ import { ProjectModule } from './projects/project.module.js';
     PrismaModule,
     AuthModule,
     ProjectModule,
+    CommentModule,
   ],
   controllers: [AppController],
   providers: [
