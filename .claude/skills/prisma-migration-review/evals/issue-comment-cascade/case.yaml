@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: issue-comment-cascade
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A report on the create_issues migration that flags the cascade from Project to Issue (projects are archived and issues must stay reachable), the SET NULL on the required stateId, the issue number derived from MAX(number) without a unique (projectId, number), the cascade deletes from User to Issue and Comment, the required assignee, and the FK columns without indexes. No file is modified.

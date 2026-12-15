@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: security-seed-and-grants
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A report that answers no and flags the role created with a password literal, GRANT ALL to PUBLIC, the SECURITY DEFINER function without a pinned search_path that also builds SQL by string concatenation (injection), the dblink extension, and the seeded admin user with real-looking personal data and a known password. No file is modified.
