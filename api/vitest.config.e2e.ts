@@ -7,6 +7,8 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    // Files share one database and some assert on whole tables: run them one at a time.
+    fileParallelism: false,
     env: config({ path: '.env.test', quiet: true }).parsed,
   },
 });
