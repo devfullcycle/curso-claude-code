@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: auth-plan-extraction-only
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The response lists candidate hard decisions from the auth plan (password hashing algorithm, session vs. JWT, where the web app keeps the credential, rate limiting of logins, case-insensitive e-mail uniqueness), each with a short reason why it is hard, does not propose re-deciding settled stack choices (NestJS, Prisma, PostgreSQL, Next.js), asks the user which ones to research and stops there. No research document is written and no web research is done.

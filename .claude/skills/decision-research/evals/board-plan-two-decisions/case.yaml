@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: board-plan-two-decisions
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Two English documents under docs/research/, one for the React drag-and-drop library and one for the card ordering strategy; nothing about virtualization. The library document compares three libraries, checks each against the project's React 19 / Next.js versions and keyboard support, and recommends one. The ordering document compares three strategies (e.g. fractional/lexicographic rank keys, integer positions with gaps, rewriting contiguous integer positions) and recommends one that avoids rewriting every card on a move. Both list sources with URLs.
