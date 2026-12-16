@@ -1,3 +1,5 @@
 .history/
 node_modules
 .claude/worktrees/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
