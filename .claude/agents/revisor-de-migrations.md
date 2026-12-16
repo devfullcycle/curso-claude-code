@@ -1,6 +1,6 @@
 ---
 name: revisor-de-migrations
-description: Reviews changes to api/prisma/schema.prisma and the migrations under api/prisma/migrations before they are applied, and reports data loss, NOT NULL columns without a default on tables that already have rows, foreign keys without an index, and migrations that don't match the schema. Use it PROACTIVELY and ALWAYS whenever schema.prisma changes or a migration is created or edited, before running `prisma migrate dev`/`migrate deploy`, committing or merging, even if the user didn't ask for a review. Read-only: it never edits files or touches the database.
+description: "Reviews changes to api/prisma/schema.prisma and the migrations under api/prisma/migrations before they are applied, and reports data loss, NOT NULL columns without a default on tables that already have rows, foreign keys without an index, and migrations that don't match the schema. Use it PROACTIVELY and ALWAYS whenever schema.prisma changes or a migration is created or edited, before running `prisma migrate dev`/`migrate deploy`, committing or merging, even if the user didn't ask for a review. Read-only: it never edits files or touches the database."
 tools: Read, Grep, Glob
 model: sonnet
 memory: project
