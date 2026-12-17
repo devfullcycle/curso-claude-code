@@ -20,27 +20,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '\"\\(.stop_hook_active) \\(.session_id)\"' | { read -r active id; f=\"/tmp/claude-stop-$id\"; [ \"$active\" = true ] || : > \"$f\"; echo >> \"$f\"; [ \"$(wc -l < \"$f\")\" -le 3 ] || echo '{\"continue\":false,\"stopReason\":\"Stop checks: limit of 3 retries reached\"}'; }",
-            "timeout": 10,
-            "statusMessage": "Counting stop attempts"
-          },
-          {
-            "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && out=$(node_modules/.bin/tsc -p api --noEmit --pretty false 2>&1) || { printf '%s\\n\\n%s\\n' 'The api typecheck failed. Fix the type errors below at their root cause before finishing: no any, @ts-ignore, @ts-expect-error or relaxed strict flags. Then rerun: npx tsc -p api --noEmit' \"$out\" >&2; exit 2; }",
-            "timeout": 60,
-            "statusMessage": "Typechecking api"
-          },
-          {
-            "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && out=$(node_modules/.bin/tsc -p web --noEmit --pretty false 2>&1) || { printf '%s\\n\\n%s\\n' 'The web typecheck failed. Fix the type errors below at their root cause before finishing: no any, @ts-ignore, @ts-expect-error or relaxed strict flags. Then rerun: npx tsc -p web --noEmit' \"$out\" >&2; exit 2; }",
-            "timeout": 60,
-            "statusMessage": "Typechecking web"
-          },
-          {
-            "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR/api\" && out=$(../node_modules/.bin/vitest run --changed main --reporter=agent 2>&1) || { printf '%s\\n\\n%s\\n' 'Api unit tests affected by the current changes failed. Fix the problem below before finishing: decide whether the code or the test is wrong and correct that one. Do not skip, delete or weaken a test just to make it pass. Then rerun: npm -w api test' \"$out\" >&2; exit 2; }",
-            "timeout": 120,
-            "statusMessage": "Running api tests affected by changes"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop-verify.sh",
+            "timeout": 240,
+            "statusMessage": "Checking the files edited in this session"
           }
         ]
       }
