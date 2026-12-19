@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { apiFetch } from "@/lib/api";
+import { getApi } from "@/lib/api";
 import { clearToken, setToken } from "@/lib/session";
 
 export type AuthFormState = { error?: string } | undefined;
@@ -11,8 +11,8 @@ function field(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-async function errorMessage(res: Response, fallback: string): Promise<string> {
-  const body: unknown = await res.json().catch(() => null);
+/** Error bodies are not in the OpenAPI document, so read Nest's `message` defensively. */
+function errorMessage(body: unknown, fallback: string): string {
   const message =
     typeof body === "object" && body !== null && "message" in body
       ? (body as { message: unknown }).message
@@ -25,13 +25,12 @@ async function startSession(
   email: string,
   password: string,
 ): Promise<string | null> {
-  const res = await apiFetch("/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
+  const api = await getApi();
+  const { data, error } = await api.POST("/auth/login", {
+    body: { email, password },
   });
-  if (!res.ok) return await errorMessage(res, "Could not sign in.");
-  const { accessToken } = (await res.json()) as { accessToken: string };
-  await setToken(accessToken);
+  if (!data) return errorMessage(error, "Could not sign in.");
+  await setToken(data.accessToken);
   return null;
 }
 
@@ -53,12 +52,15 @@ export async function signup(
 ): Promise<AuthFormState> {
   const email = field(formData, "email");
   const password = field(formData, "password");
-  const res = await apiFetch("/auth/register", {
-    method: "POST",
-    body: JSON.stringify({ name: field(formData, "name"), email, password }),
+  const api = await getApi();
+  const registered = await api.POST("/auth/register", {
+    body: { name: field(formData, "name"), email, password },
   });
-  if (!res.ok)
-    return { error: await errorMessage(res, "Could not create the account.") };
+  if (!registered.data) {
+    return {
+      error: errorMessage(registered.error, "Could not create the account."),
+    };
+  }
 
   const error = await startSession(email, password);
   if (error) return { error };

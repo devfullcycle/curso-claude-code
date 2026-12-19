@@ -7,9 +7,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-
-const trim = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
+import { trim } from '../../common/transforms.js';
 
 export class CreateProjectDto {
   @ApiProperty({ example: 'Trilha', maxLength: 100 })

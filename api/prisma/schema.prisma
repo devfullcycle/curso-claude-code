@@ -13,16 +13,94 @@ datasource db {
 }
 
 model Project {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
   /// 2 to 5 uppercase letters, unique and immutable after creation (e.g. TRL).
-  key         String   @unique @db.VarChar(5)
-  description String   @default("")
-  archived    Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  key          String   @unique @db.VarChar(5)
+  description  String   @default("")
+  archived     Boolean  @default(false)
+  /// Last issue number handed out. Only grows, so numbers never repeat even after deletes.
+  issueCounter Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workflowStates WorkflowState[]
+  labels         Label[]
+  issues         Issue[]
 
   @@index([archived])
+}
+
+enum WorkflowStateCategory {
+  UNSTARTED
+  STARTED
+  COMPLETED
+  CANCELED
+}
+
+enum IssuePriority {
+  NONE
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model WorkflowState {
+  id        String                @id @default(uuid()) @db.Uuid
+  projectId String                @db.Uuid
+  project   Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  category  WorkflowStateCategory
+  /// Order of the state inside the project's workflow (0-based).
+  position  Int
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  issues Issue[]
+
+  @@unique([projectId, name])
+  @@index([projectId, position])
+}
+
+model Label {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  /// Hex color, e.g. #ef4444.
+  color     String   @db.VarChar(7)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issues Issue[]
+
+  @@unique([projectId, name])
+}
+
+model Issue {
+  id          String        @id @default(uuid()) @db.Uuid
+  projectId   String        @db.Uuid
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  /// Sequential number inside the project (the 7 in PAG-7).
+  number      Int
+  title       String
+  /// Markdown.
+  description String        @default("")
+  stateId     String        @db.Uuid
+  state       WorkflowState @relation(fields: [stateId], references: [id], onDelete: NoAction)
+  priority    IssuePriority @default(NONE)
+  assigneeId  String?       @db.Uuid
+  assignee    User?         @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  labels      Label[]
+  /// Set when the issue enters a COMPLETED state, cleared when it leaves.
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([projectId, number])
+  @@index([stateId])
+  @@index([assigneeId])
 }
 
 model User {
@@ -34,4 +112,6 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  assignedIssues Issue[]
 }
