@@ -1,0 +1,1 @@
+- [Accepted extras and review log](project_accepted-extras.md) — intentional CHECK on Project.key, naming conventions, what to watch next
