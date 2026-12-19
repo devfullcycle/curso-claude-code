@@ -1,0 +1,15 @@
+{
+  "name": "claude-code-course",
+  "private": true,
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
+  }
+}

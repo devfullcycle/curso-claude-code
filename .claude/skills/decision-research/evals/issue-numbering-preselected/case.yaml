@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: issue-numbering-preselected
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The user pre-selected a single decision, so no question is asked. One English document is written at docs/research/<date>-<slug>.md about generating per-project sequential issue numbers. It compares exactly three viable alternatives (e.g. a counter column on Project updated atomically, a Postgres sequence per project, MAX(number)+1 under an advisory lock or with retry on a unique (projectId, number) constraint), and recommends one, justified by rule 13 of the product brief (numbers never repeat, even after deletes) and concurrent creation. It lists sources with URLs. No other research documents are written.
