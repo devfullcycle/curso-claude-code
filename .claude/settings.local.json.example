@@ -13,6 +13,11 @@
       "Bash(git push * --force*)",
       "Bash(git push -f*)"
     ],
-    "allow": ["Bash(git push *)"]
+    "allow": [
+      "Bash(git push *)"
+    ]
+  },
+  "env": {
+    "DATABASE_URI": "postgresql://username:password@localhost:5432/dbname"
   }
 }

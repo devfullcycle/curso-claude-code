@@ -1,6 +1,7 @@
 {
   "enabledPlugins": {
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "figma@claude-plugins-official": false
   },
   "hooks": {
     "PostToolUse": [
@@ -29,5 +30,9 @@
     ]
   },
   "plansDirectory": "docs/plans",
-  "showClearContextOnPlanAccept": true
+  "showClearContextOnPlanAccept": true,
+  "enabledMcpjsonServers": [
+    "context7",
+    "postgres"
+  ]
 }

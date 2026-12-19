@@ -2,6 +2,6 @@
 node_modules
 .claude/worktrees/
 .claude/state/
-.claude/settings.local.json
+.claude/*.local.json
 # Playwright CLI output (may contain credentials)
 .playwright-cli/

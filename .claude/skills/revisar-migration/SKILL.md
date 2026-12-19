@@ -4,7 +4,7 @@ description: "Run the revisor-de-migrations subagent on the pending Prisma chang
 argument-hint: "[extra context, e.g. which migrations are already on main]"
 context: fork
 agent: revisor-de-migrations
-background: false
+background: true
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(npx prisma migrate status:*)
 ---
 
