@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git commit *)",
+      "Read(./.history/**)",
+      "Edit(./.history/**)",
+      "Write(./.history/**)",
+      "Glob(./.history/**)",
+      "Grep(./.history/**)"
+    ],
+    "ask": [
+      "Bash(git push origin main*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)"
+    ],
+    "allow": ["Bash(git push *)"]
+  }
+}
