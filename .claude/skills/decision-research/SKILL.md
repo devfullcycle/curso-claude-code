@@ -1,6 +1,8 @@
 ---
 name: decision-research
 description: Turn a piece of context (a plan, a feature description, an issue, a pasted spec or a file path) into researched technical decisions. Extract the hard decisions hidden in it, ask the user which ones to research, then research each one on the web, compare exactly three viable alternatives and recommend one for this project, writing one document per decision to docs/research/. Use it whenever the user wants to research options, compare libraries or approaches, find the hard decisions in a plan, or asks "which X should we use", even if they only say "pesquisa as opções pra isso", "quais decisões difíceis tem aqui?", "qual lib usar pro drag and drop?", "faz um research disso", "compara alternativas pra X" or "research this before we build it". Not for implementing the feature, writing an implementation plan, or quick factual questions with one obvious answer.
+disable-model-invocation: true
+user-invocable: true
 ---
 
 # Decision research
