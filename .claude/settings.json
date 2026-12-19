@@ -27,5 +27,7 @@
         ]
       }
     ]
-  }
+  },
+  "plansDirectory": "docs/plans",
+  "showClearContextOnPlanAccept": true
 }
